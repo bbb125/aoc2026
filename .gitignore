@@ -1,0 +1,10 @@
+build/
+.pixi/*
+!.pixi/config.toml
+.idea/
+.cache/
+.conan2/*
+!.conan2/settings_user.yml
+compile_commands.json
+CMakeUserPresets.json
+input*.txt

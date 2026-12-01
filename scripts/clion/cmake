@@ -1,0 +1,13 @@
+#!/usr/bin/env bash
+# CMake for CLion: runs pixi's cmake, then repairs the File API reply that
+# CLion reads (see cmake/fix-file-api-reply.cmake). scripts/pixi-env.sh puts
+# this directory first on PATH, so a toolchain with CMake = "cmake" uses it.
+root="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
+cmake="$root/.pixi/envs/default/bin/cmake"
+
+"$cmake" "$@"
+status=$?
+for reply in "$root"/build/*/.cmake/api/v1/reply; do
+    [[ -d $reply ]] && "$cmake" -DREPLY_DIR="$reply" -P "$root/cmake/fix-file-api-reply.cmake"
+done
+exit $status

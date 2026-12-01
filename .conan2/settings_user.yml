@@ -1,0 +1,4 @@
+# Merged into conan's settings.yml. conan 2.32 doesn't know clang 23 yet.
+compiler:
+  clang:
+    version: ["23"]

@@ -1,0 +1,29 @@
+[workspace]
+name = "aoc26"
+channels = ["conda-forge"]
+platforms = ["osx-arm64"]
+
+[dependencies]
+clangxx = "23.*"
+clang-tools = "23.*"   # clang-format, clang-tidy, clangd
+libcxx-devel = "23.*"  # libc++ headers + std.cppm for `import std`
+compiler-rt = "23.*"   # sanitizer runtimes
+cmake = ">=4.5"        # first release with stable `import std`
+ninja = "*"            # the only generator that supports `import std`
+conan = "2.*"          # fmt, ctre: see conanfile.txt and conan/pixi
+
+[activation.env]
+CONAN_HOME = "$PIXI_PROJECT_ROOT/.conan2"  # project-local, keeps ~/.conan2 untouched
+
+[tasks]
+# conan writes conan_toolchain.cmake + package configs to build/conan/<preset>,
+# which the CMake presets load. Rerun after changing conanfile.txt.
+conan-install = "conan install . --profile:all=conan/pixi -s build_type=Debug --output-folder=build/conan/debug --build=missing"
+conan-install-release = "conan install . --profile:all=conan/pixi -s build_type=Release --output-folder=build/conan/release --build=missing"
+configure = { cmd = "cmake --preset debug", depends-on = ["conan-install"] }
+build = { cmd = "cmake --build --preset debug", depends-on = ["configure"] }
+configure-release = { cmd = "cmake --preset release", depends-on = ["conan-install-release"] }
+build-release = { cmd = "cmake --build --preset release", depends-on = ["configure-release"] }
+new-day = "bash scripts/new-day.sh"
+day = "bash scripts/run-day.sh"
+format = "clang-format -i util/src/*.cppm day*/src/*.cpp"
