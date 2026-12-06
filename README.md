@@ -94,7 +94,7 @@ These are missing from libc++ 23 (found while porting 2025 and probing):
 |----------------------------------|------------------------------------------------|
 | `std::views::cartesian_product`  | `aoc2026::views::product(a, b)`, `views::grid(rows, cols)` |
 | `std::views::slide(n)`           | `std::views::adjacent<N>` (N known at compile time) |
-| `std::views::chunk(n)`           | `std::views::stride(n)` over indices + `subspan` |
+| `std::views::chunk(n)`           | `aoc2026::views::chunk(n)` (sized random-access ranges) |
 | `std::generator`                 | none                                           |
 | `std::inplace_vector`            | `std::array` + size                            |
 

@@ -40,7 +40,8 @@ pixi run new-day 4          # scaffold day04 from template/
   `FMT_COMPILE` through the module: use the `_cf` literal from
   `fmt::literals`. `third_party/fmt/fmt.cppm` is fmt's `src/fmt.cc` and must
   match the fmt version in `conanfile.txt`.
-- libc++ 23 lacks `views::cartesian_product`, `views::slide`, `views::chunk`,
+- libc++ 23 lacks `views::cartesian_product` (use `views::product`/`grid`),
+  `views::slide`, `views::chunk` (use `aoc2026::views::chunk`),
   `std::generator` and `std::inplace_vector`. See README for replacements.
 - Flags the std module must share (hardening, sanitizers) go through
   `add_compile_options`, never `add_compile_definitions`.
