@@ -86,4 +86,22 @@ static_assert(unpack([](int a, int b, int c) { return a * b * c; })(std::tuple{2
 static_assert(std::ranges::count_if(std::array{std::pair{1, 2}, std::pair{3, 3}},
                                     unpack(std::equal_to{}))
               == 1);
+
+/**
+ * Combines lambdas into one overload set, mainly for std::visit.
+ * @example
+ * std::visit(functional::Overloaded{[](Number n) { ... }, [](Octal) { ... }}, op);
+ */
+template <typename... Fs>
+struct Overloaded : Fs...
+{
+    using Fs::operator()...;
+};
+static_assert(std::visit(Overloaded{[](int i) { return i * 2; },
+                                    [](char) { return -1; }},
+                         std::variant<int, char>{21})
+              == 42);
+static_assert(std::visit(Overloaded{[](int) { return 0; }, [](auto) { return 1; }},
+                         std::variant<int, char>{'x'})
+              == 1);
 }  // namespace aoc2026::functional
