@@ -102,4 +102,38 @@ static_assert(toOctal(123) == 173);
 static_assert(toOctal(173) == 255);
 static_assert(toOctal(-8) == -10);
 static_assert(toOctal(std::int64_t{0777}) == 777);
+
+/**
+ * Replaces every decimal digit `from` with `to`: replaceDigit(101, 1, 8) == 808.
+ * Leading zeros produced by the replacement disappear: replaceDigit(101, 1, 0) == 0.
+ */
+constexpr auto replaceDigit(std::integral auto number,
+                            std::integral auto from,
+                            std::integral auto to)
+{
+    assert(0 <= from && from <= 9 && 0 <= to && to <= 9 && "from and to must be digits");
+    using T = decltype(number);
+    const auto fromDigit = static_cast<T>(from);
+    const auto toDigit = static_cast<T>(to);
+    const T sign = number < 0 ? -1 : 1;
+    T result = 0;
+    T place = 1;
+    do
+    {
+        auto digit = number % 10 * sign;
+        result += (digit == fromDigit ? toDigit : digit) * place;
+        number /= 10;
+        place *= 10;
+    } while (number != 0);
+    return result * sign;
+}
+static_assert(replaceDigit(101, 1, 8) == 808);
+static_assert(replaceDigit(123, 4, 9) == 123);
+static_assert(replaceDigit(0, 0, 5) == 5);
+static_assert(replaceDigit(101, 1, 0) == 0);
+static_assert(replaceDigit(1001, 0, 7) == 1771);
+static_assert(replaceDigit(-191, 9, 2) == -121);
+static_assert(replaceDigit(std::int64_t{9'999'999'999}, 9, 1) == 1'111'111'111);
+static_assert(replaceDigit(std::int64_t{101}, std::int64_t{1}, std::int64_t{8}) == 808);
+static_assert(replaceDigit(101u, 1, 8) == 808u);
 }  // namespace aoc2026::numerics
