@@ -83,4 +83,23 @@ constexpr T pow10(int exp)
 static_assert(pow10<std::int64_t>(0) == 1);
 static_assert(pow10<std::int64_t>(1) == 10);
 static_assert(pow10<std::int64_t>(5) == 100000);
+
+/**
+ * Writes the number in octal and reads those digits back as decimal:
+ * 123 is 0o173, so toOctal(123) == 173. Negative numbers keep their sign.
+ */
+constexpr auto toOctal(std::integral auto number)
+{
+    decltype(number) result = 0;
+    for (decltype(number) place = 1; number != 0; number /= 8, place *= 10)
+        result += (number % 8) * place;
+    return result;
+}
+static_assert(toOctal(0) == 0);
+static_assert(toOctal(7) == 7);
+static_assert(toOctal(8) == 10);
+static_assert(toOctal(123) == 173);
+static_assert(toOctal(173) == 255);
+static_assert(toOctal(-8) == -10);
+static_assert(toOctal(std::int64_t{0777}) == 777);
 }  // namespace aoc2026::numerics
