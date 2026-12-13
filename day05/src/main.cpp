@@ -1,5 +1,4 @@
 #include <ctre.hpp>
-#include <cassert>
 
 import std;
 import fmt;
