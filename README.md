@@ -97,6 +97,7 @@ These are missing from libc++ 23 (found while porting 2025 and probing):
 | `std::views::chunk(n)`           | `aoc2026::views::chunk(n)` (sized random-access ranges) |
 | `std::generator`                 | none                                           |
 | `std::inplace_vector`            | `std::array` + size                            |
+| constexpr `std::sqrt`, `std::abs(double)` | `aoc2026::numerics::sqrt` (switches to `std::sqrt` once `__cpp_lib_constexpr_cmath >= 202306L`), `numerics::isqrt` for integers |
 
 ## fmt
 
