@@ -32,7 +32,7 @@ if(CMAKE_BUILD_TYPE MATCHES "^(Release|RelWithDebInfo)$")
     add_compile_options(-O3 -mcpu=native)
 endif()
 
-# fmt and ctre come from conan: `pixi run conan-install` generates
+# fmt, ctre, unordered_dense and svector come from conan: `pixi run conan-install` generates
 # build/conan/<preset>/conan_toolchain.cmake, which the presets load.
 find_package(fmt REQUIRED)
 find_package(ctre REQUIRED)
@@ -51,12 +51,37 @@ target_sources(fmt_module PUBLIC FILE_SET CXX_MODULES FILES third_party/fmt/fmt.
 target_compile_definitions(fmt_module PRIVATE FMT_IMPORT_STD)
 target_link_libraries(fmt_module PRIVATE fmt::fmt-header-only)
 
+# `import ankerl.unordered_dense;`: same story as fmt, the module unit is
+# vendored and built against conan's headers, with `import std` inside.
+find_package(unordered_dense REQUIRED)
+set(AOC_UNORDERED_DENSE_MODULE_VERSION 5.4.0)
+if(NOT unordered_dense_VERSION VERSION_EQUAL AOC_UNORDERED_DENSE_MODULE_VERSION)
+    message(FATAL_ERROR "conan has unordered_dense ${unordered_dense_VERSION}, "
+                        "third_party/unordered_dense/unordered_dense.cppm is from "
+                        "${AOC_UNORDERED_DENSE_MODULE_VERSION}: replace it with "
+                        "src/ankerl.unordered_dense.cpp of ${unordered_dense_VERSION}")
+endif()
+add_library(unordered_dense_module)
+add_library(aoc::unordered_dense ALIAS unordered_dense_module)
+target_sources(unordered_dense_module PUBLIC FILE_SET CXX_MODULES FILES
+               third_party/unordered_dense/unordered_dense.cppm)
+target_compile_definitions(unordered_dense_module PRIVATE ANKERL_UNORDERED_DENSE_STD_MODULE=1)
+target_link_libraries(unordered_dense_module PRIVATE unordered_dense::unordered_dense)
+
+# `import ankerl.svector;`: svector has no upstream module, so
+# third_party/svector/svector.cppm is a small wrapper over conan's header.
+find_package(svector REQUIRED)
+add_library(svector_module)
+add_library(aoc::svector ALIAS svector_module)
+target_sources(svector_module PUBLIC FILE_SET CXX_MODULES FILES third_party/svector/svector.cppm)
+target_link_libraries(svector_module PRIVATE svector::svector)
+
 # aoc_day(<target> <sources>...)
 # AOC_INPUT is the absolute path to src/input.txt of the day, so the binary
 # finds its input regardless of the working directory.
 function(aoc_day target)
     add_executable(${target} ${ARGN})
-    target_link_libraries(${target} PRIVATE aoc::util aoc::fmt ctre::ctre)
+    target_link_libraries(${target} PRIVATE aoc::util aoc::fmt aoc::unordered_dense aoc::svector ctre::ctre)
     target_compile_definitions(${target} PRIVATE AOC_INPUT="${CMAKE_CURRENT_SOURCE_DIR}/src/input.txt")
 endfunction()
 
@@ -69,4 +94,6 @@ add_subdirectory(day03)
 add_subdirectory(day04)
 add_subdirectory(day05)
 add_subdirectory(day06)
+add_subdirectory(day07)
 add_subdirectory(day08)
+add_subdirectory(day10)

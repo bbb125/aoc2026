@@ -1,6 +1,8 @@
 [requires]
 fmt/12.2.1
 ctre/3.11.0
+unordered_dense/5.4.0
+svector/1.0.3
 
 [options]
 fmt/*:header_only=True

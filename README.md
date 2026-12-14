@@ -9,13 +9,13 @@ as a C++ module (`import aoc;`).
 
 ```bash
 pixi install                    # clang 23, libc++, cmake 4.5, ninja, conan into .pixi/
-pixi run conan-install          # fmt, ctre for the debug preset
+pixi run conan-install          # fmt, ctre, unordered_dense, svector for the debug preset
 pixi run conan-install-release  # ... and for release
 pixi run build                  # conan-install + configure + build (debug)
 ```
 
 pixi provides the toolchain, Conan provides the libraries (`conanfile.txt`:
-fmt, ctre). `conan install` uses the profile `conan/pixi` (pixi's clang 23,
+fmt, ctre, unordered_dense, svector). `conan install` uses the profile `conan/pixi` (pixi's clang 23,
 libc++, cppstd 26) and writes `conan_toolchain.cmake` and the package configs
 to `build/conan/<preset>/`. The CMake presets load that file as their
 toolchain. It lives outside the preset build dirs, so CLion's "Reset Cache"
@@ -96,7 +96,7 @@ These are missing from libc++ 23 (found while porting 2025 and probing):
 | `std::views::slide(n)`           | `std::views::adjacent<N>` (N known at compile time) |
 | `std::views::chunk(n)`           | `aoc2026::views::chunk(n)` (sized random-access ranges) |
 | `std::generator`                 | none                                           |
-| `std::inplace_vector`            | `std::array` + size                            |
+| `std::inplace_vector`            | `ankerl::svector<T, N>` (`import ankerl.svector;`), or `std::array` + size |
 | constexpr `std::sqrt`, `std::abs(double)` | `aoc2026::numerics::sqrt` (switches to `std::sqrt` once `__cpp_lib_constexpr_cmath >= 202306L`), `numerics::isqrt` for integers |
 
 ## fmt
@@ -119,3 +119,39 @@ fmt::format_to(out, "{}-{:x}"_cf, 42, 255);
 
 Don't `#include <fmt/...>` anywhere: the module and the headers declare
 different entities.
+
+## unordered_dense
+
+ankerl's `unordered_dense` (from Conan) is the fast hash map/set, used as a
+module: `import ankerl.unordered_dense;`, then `ankerl::unordered_dense::map`
+and `set`. Like fmt, Conan ships only the header, so its module unit
+(`src/ankerl.unordered_dense.cpp`) is vendored as
+`third_party/unordered_dense/unordered_dense.cppm` and built with
+`ANKERL_UNORDERED_DENSE_STD_MODULE=1` (`import std` inside). Bump it the same
+way as fmt: replace the file and update `AOC_UNORDERED_DENSE_MODULE_VERSION`.
+
+The module is built without the SSE2/NEON group probe (upstream's choice:
+the intrinsics don't cross the module boundary in clang). Keys need
+`std::hash` or `ankerl::unordered_dense::hash`; the util types (`grid::Position`,
+`geometry2d::Point`, ...) have `std::hash`. It is not constexpr, so use it in
+code that only runs at run time.
+
+Keys without `std::hash` (vectors, pairs, tuples, nested ranges) take
+`aoc2026::hashing::Hash`, which works like `boost::hash`. `std::hash` must not
+be specialized for std types, so pass it as the hash type instead:
+
+```cpp
+ankerl::unordered_dense::map<std::vector<int>, int, hashing::Hash> seen;
+```
+
+`hashing::hash(x)` picks by concept (`std::hash`, then range, then
+pair/tuple), `hashing::hash(a, b, ...)` combines several values (handy for
+`std::hash` specializations of your own structs) and `hashing::combine(seed, x)`
+is `boost::hash_combine`.
+
+## svector
+
+`ankerl::svector<T, N>` (from Conan) is a small vector that keeps up to N
+elements inline, the stand-in for `std::inplace_vector`, which libc++ 23
+lacks (svector also grows past N). It has no upstream module, so
+`third_party/svector/svector.cppm` wraps the header: `import ankerl.svector;`.

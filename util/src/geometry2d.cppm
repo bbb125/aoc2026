@@ -1,6 +1,7 @@
 export module aoc:geometry2d;
 
 import std;
+import :hash;
 
 export namespace aoc2026::geometry2d
 {
@@ -63,3 +64,12 @@ static_assert(middle({10379, 13888}, {10623, 13546}) == Point{10501, 13717});
 static_assert(middle({0, 0}, {3, -3}) == Point{1, -1});
 static_assert(middle({3, -3}, {0, 0}) == Point{2, -2});
 }  // namespace aoc2026::geometry2d
+
+template <>
+struct std::hash<aoc2026::geometry2d::Point>
+{
+    std::size_t operator()(const aoc2026::geometry2d::Point& point) const noexcept
+    {
+        return aoc2026::hashing::hash(point.x, point.y);
+    }
+};

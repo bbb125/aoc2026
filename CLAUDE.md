@@ -6,7 +6,7 @@ Don't write or change solutions unless asked.
 ## Toolchain
 
 Tools come from pixi (`pixi.toml`): clang 23, libc++ 23, cmake >= 4.5, ninja,
-conan. Libraries (fmt, ctre) come from Conan (`conanfile.txt`, profile
+conan. Libraries (fmt, ctre, unordered_dense, svector) come from Conan (`conanfile.txt`, profile
 `conan/pixi`). `pixi run conan-install` writes
 `build/conan/<preset>/conan_toolchain.cmake`, which the presets use as their
 toolchain file. CONAN_HOME is the project-local
@@ -27,6 +27,9 @@ pixi run new-day 4          # scaffold day04 from template/
   inputs). Its absolute path is compiled in as `AOC_INPUT`.
 - `util/src/*.cppm`: module `aoc`, one partition per file, namespaces
   `aoc2026::<area>`. Include tests as `static_assert`s next to the code.
+  Text grids use `grid::` (`Position{row, col}`, offsets, `Direction`,
+  `Dimensions`, `CharGrid` view, owning `Grid<T>`); `geometry2d::Point{x, y}`
+  is for planar coordinates.
 - Each day's CMakeLists.txt is just `aoc_day(<target> <sources>)`, defined in
   the top-level CMakeLists.txt.
 
@@ -40,6 +43,15 @@ pixi run new-day 4          # scaffold day04 from template/
   `FMT_COMPILE` through the module: use the `_cf` literal from
   `fmt::literals`. `third_party/fmt/fmt.cppm` is fmt's `src/fmt.cc` and must
   match the fmt version in `conanfile.txt`.
+- Hash containers: `import ankerl.unordered_dense;` (`ankerl::unordered_dense::map`
+  / `set`, faster than `std::unordered_*`, not constexpr). Never include its
+  header. `third_party/unordered_dense/unordered_dense.cppm` must match the
+  version in `conanfile.txt`. Keys use `std::hash`; util types have one.
+  For vectors, pairs, tuples and nested ranges pass `hashing::Hash` (boost::hash
+  style; `hashing::hash(x)`, `hash(a, b, ...)`, `combine(seed, x)`). Never specialize
+  `std::hash` for std types.
+- Small vectors: `import ankerl.svector;` (`ankerl::svector<T, N>`), a wrapper
+  module in `third_party/svector/`. libc++ has no `std::inplace_vector`.
 - libc++ 23 lacks `views::cartesian_product` (use `views::product`/`grid`),
   `views::slide`, `views::chunk` (use `aoc2026::views::chunk`),
   `std::generator` and `std::inplace_vector`. Floating-point `<cmath>` is
